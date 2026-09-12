@@ -25,9 +25,21 @@
               :class="['cursor-pointer rounded border p-2 text-xs transition-all', store.activeSchema?.name === t.name ? 'border-cyan-500 bg-cyan-900/20' : 'border-slate-700 hover:border-slate-500']">
               <div class="flex justify-between items-center">
                 <span class="font-bold text-slate-200">{{ t.name }}</span>
-                <span class="text-slate-500">{{ t.rowCount.toLocaleString() }} 行</span>
+                <div class="flex items-center gap-1.5">
+                  <span :class="['text-[10px] px-1.5 py-0.5 rounded border', tableScale(t).badgeClass]" :title="tableScale(t).hint">{{ tableScale(t).label }}</span>
+                  <span class="text-slate-500">{{ t.rowCount.toLocaleString() }} 行</span>
+                </div>
               </div>
-              <div v-if="store.activeSchema?.name === t.name" class="mt-2 space-y-0.5">
+              <div class="mt-1.5 h-1 rounded-full bg-slate-700/60 overflow-hidden" :title="tableScale(t).hint">
+                <div class="h-full rounded-full" :class="tableScale(t).barClass"
+                  :style="{ width: Math.max(4, Math.round(t.rowCount / MAX_TABLE_ROWS * 100)) + '%' }"></div>
+              </div>
+              <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px]">
+                <span v-for="c in keyColumns(t).pks" :key="'pk-' + c.name" class="text-yellow-400/90">🔑 {{ c.name }}</span>
+                <span v-for="c in keyColumns(t).fks" :key="'fk-' + c.name" class="text-blue-400/90">🔗 {{ c.name }} → {{ c.fk }}</span>
+                <span class="text-slate-600 ml-auto">共 {{ t.columns.length }} 列</span>
+              </div>
+              <div v-if="store.activeSchema?.name === t.name" class="mt-2 space-y-0.5 border-t border-slate-700/60 pt-2">
                 <div v-for="c in t.columns" :key="c.name" class="flex gap-2">
                   <span :class="c.pk ? 'text-yellow-400' : c.fk ? 'text-blue-400' : 'text-slate-400'">{{ c.pk ? '🔑 ' : c.fk ? '🔗 ' : '  ' }}{{ c.name }}</span>
                   <span class="text-slate-600">{{ c.type }}</span>
@@ -74,7 +86,7 @@
 
 <script setup lang="ts">
 import { ref, watch, onMounted, defineComponent, h } from 'vue'
-import { useSQLStore, SQL_TEMPLATES, SCHEMA_TABLES } from './store/sql'
+import { useSQLStore, SQL_TEMPLATES, SCHEMA_TABLES, tableScale, keyColumns, MAX_TABLE_ROWS } from './store/sql'
 
 const store = useSQLStore()
 const erCanvasRef = ref<HTMLCanvasElement | null>(null)
